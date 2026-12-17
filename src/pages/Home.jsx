@@ -1,91 +1,133 @@
-import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { FaPlay, FaStar, FaBookmark, FaRegBookmark } from 'react-icons/fa';
-import { getTrending, getGenres, toggleWatchlist } from '../redux/MovieSlice';
-import { BACKDROP_BASE } from '../services/tmdbAPI';
-import GenreFilter from '../components/GenreFilter';
-import MovieCard from '../components/MovieCard';
+import {
+  getUsers,
+  setSearchQuery,
+  setSelectedDepartment,
+} from '../redux/UserSlice';
+import UserCard from '../components/UserCard';
 
 export default function Home() {
   const dispatch = useDispatch();
-  const { movies, searchQuery, status, watchlist } = useSelector((state) => state.movies);
+  const {
+    users = [],
+    status,
+    error,
+    searchQuery,
+    selectedDepartment,
+  } = useSelector((state) => state.users);
 
   useEffect(() => {
-    if (movies.length === 0) dispatch(getTrending());
-    dispatch(getGenres());
-  }, [dispatch, movies.length]);
+    if (status === 'idle') {
+      dispatch(getUsers());
+    }
+  }, [dispatch, status]);
 
-  const heroMovie = !searchQuery && movies.length > 0 ? movies[0] : null;
-  const isHeroSaved = heroMovie ? watchlist.some((m) => m.id === heroMovie.id) : false;
+  const departments = useMemo(() => {
+    const depts = users.map((u) => u.company?.department).filter(Boolean);
+    return ['All', ...new Set(depts)];
+  }, [users]);
+
+  const filteredUsers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return users.filter((user) => {
+      const fullName = `${user.firstName} ${user.lastName}`.toLowerCase();
+      const matchesSearch =
+        !query ||
+        fullName.includes(query) ||
+        user.email?.toLowerCase().includes(query) ||
+        user.company?.title?.toLowerCase().includes(query);
+      const matchesDept =
+        selectedDepartment === 'All' ||
+        user.company?.department === selectedDepartment;
+      return matchesSearch && matchesDept;
+    });
+  }, [users, searchQuery, selectedDepartment]);
+
+  const handleResetFilters = () => {
+    dispatch(setSearchQuery(''));
+    dispatch(setSelectedDepartment('All'));
+  };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
-      {heroMovie && (
-        <section className="relative rounded-2xl overflow-hidden border border-zinc-800 h-[340px] md:h-[420px]">
-          <img
-            src={`${BACKDROP_BASE}${heroMovie.backdrop_path}`}
-            alt={heroMovie.title}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/75 to-transparent" />
-          <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-10 max-w-xl space-y-3">
-            <span className="text-xs font-semibold uppercase tracking-widest text-amber-500">
-              Trending #1
-            </span>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-zinc-100">
-              {heroMovie.title}
-            </h1>
-            <div className="flex items-center gap-3 text-sm text-zinc-300">
-              <span>{heroMovie.release_date?.slice(0, 4)}</span>
-              <span>•</span>
-              <span className="flex items-center gap-1 text-amber-500 font-medium">
-                <FaStar /> {heroMovie.vote_average?.toFixed(1)}
-              </span>
-            </div>
-            <p className="text-sm text-zinc-400 line-clamp-2">{heroMovie.overview}</p>
-            <div className="flex items-center gap-3 pt-2">
-              <Link
-                to={`/movie/${heroMovie.id}`}
-                className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-5 py-2.5 rounded-lg text-sm transition"
-              >
-                <FaPlay className="text-xs" /> View Details
-              </Link>
-              <button
-                onClick={() => dispatch(toggleWatchlist(heroMovie))}
-                className="flex items-center gap-2 bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-100 font-medium px-5 py-2.5 rounded-lg text-sm transition"
-              >
-                {isHeroSaved ? <FaBookmark className="text-amber-500" /> : <FaRegBookmark />}
-                {isHeroSaved ? 'Saved' : 'Watchlist'}
-              </button>
-            </div>
-          </div>
-        </section>
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      {/* Page Intro */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-800/80 pb-6">
+        <div className="space-y-1">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">
+            Organization
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-100">
+            Team Directory
+          </h1>
+        </div>
+
+        <p className="text-xs text-zinc-400">
+          Showing <span className="text-zinc-100 font-medium">{filteredUsers.length}</span> of{' '}
+          <span className="text-zinc-100 font-medium">{users.length}</span> members
+        </p>
+      </div>
+
+      {/* Department Filter Strip */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {departments.map((dept) => {
+          const active = selectedDepartment === dept;
+          return (
+            <button
+              key={dept}
+              type="button"
+              onClick={() => dispatch(setSelectedDepartment(dept))}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${
+                active
+                  ? 'bg-zinc-100 text-zinc-950'
+                  : 'bg-zinc-900/70 text-zinc-400 border border-zinc-800 hover:border-zinc-600 hover:text-zinc-100'
+              }`}
+            >
+              {dept}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* States */}
+      {status === 'loading' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-36 rounded-2xl bg-zinc-900/50 border border-zinc-800/60 animate-pulse"
+            />
+          ))}
+        </div>
       )}
 
-      <GenreFilter />
+      {status === 'failed' && (
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-10 text-center space-y-2">
+          <p className="text-sm text-zinc-200 font-medium">Couldn&apos;t load directory</p>
+          <p className="text-xs text-zinc-500">{error || 'Please try again shortly.'}</p>
+        </div>
+      )}
 
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold tracking-tight text-zinc-100">
-          {searchQuery ? `Search results for "${searchQuery}"` : 'Discover Movies'}
-        </h2>
+      {status === 'succeeded' && filteredUsers.length === 0 && (
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-12 text-center space-y-3">
+          <p className="text-sm text-zinc-300">No team members match your current filters.</p>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="px-4 py-1.5 rounded-full bg-zinc-100 text-zinc-950 text-xs font-medium hover:bg-zinc-200 transition"
+          >
+            Reset filters
+          </button>
+        </div>
+      )}
 
-        {status === 'loading' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] bg-zinc-900 rounded-xl animate-pulse border border-zinc-800" />
-            ))}
-          </div>
-        ) : movies.length === 0 ? (
-          <p className="text-zinc-400 py-10 text-center">No movies found.</p>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-            {movies.map((movie) => (
-              <MovieCard key={movie.id} movie={movie} />
-            ))}
-          </div>
-        )}
-      </section>
+      {status === 'succeeded' && filteredUsers.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredUsers.map((user) => (
+            <UserCard key={user.id} user={user} />
+          ))}
+        </div>
+      )}
     </main>
   );
 }

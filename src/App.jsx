@@ -2,8 +2,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Home from './pages/Home';
-import MovieDetails from './pages/MovieDetails';
-import Watchlist from './pages/Watchlist';
+import UserDetails from './pages/UserDetails';
+import SavedUsers from './pages/SavedUsers';
 import PageNotFound from './pages/PageNotFound';
 
 export default function App() {
@@ -14,8 +14,8 @@ export default function App() {
         <div className="flex-1">
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/movie/:id" element={<MovieDetails />} />
-            <Route path="/watchlist" element={<Watchlist />} />
+            <Route path="/user/:id" element={<UserDetails />} />
+            <Route path="/saved" element={<SavedUsers />} />
             <Route path="*" element={<PageNotFound />} />
           </Routes>
         </div>

@@ -3,6 +3,8 @@ import { useDispatch } from 'react-redux';
 import { FaTimes } from 'react-icons/fa';
 import { addUser } from '../redux/UserSlice';
 
+
+
 const initialForm = {
   firstName: '',
   lastName: '',

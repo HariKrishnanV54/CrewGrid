@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { FaSearch, FaBookmark, FaTimes, FaPlus } from 'react-icons/fa';
 import { setSearchQuery } from '../redux/UserSlice';
 import AddMemberModal from './AddMemberModal';
-import Header from './components/header' 
+
 
 export default function Header() {
   const dispatch = useDispatch();
